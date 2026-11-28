@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spartan Trainer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23c8102e'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle' fill='white' font-family='Arial Black,sans-serif' font-weight='900'%3ES%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#c8102e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-title" content="Spartan">
+<style>
+  :root {
+    --bg: #f5f5f3; --card: #ffffff; --text: #1d1d1b; --muted: #6b6b66;
+    --line: #e2e2dd; --accent: #c8102e; --ok: #2e7d32; --warn: #b26a00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161614; --card: #22221f; --text: #eeeeea; --muted: #9a9a94;
+      --line: #3a3a36; --accent: #ff5a6e; --ok: #66bb6a; --warn: #ffb74d;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161614; --card: #22221f; --text: #eeeeea; --muted: #9a9a94;
+    --line: #3a3a36; --accent: #ff5a6e; --ok: #66bb6a; --warn: #ffb74d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.6; }
+  header { padding: 16px; background: var(--accent); color: #fff; }
+  header h1 { margin: 0; font-size: 20px; }
+  nav { display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto; position: sticky; top: 0;
+        background: var(--bg); border-bottom: 1px solid var(--line); z-index: 1; }
+  nav button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); color: var(--text);
+               padding: 8px 12px; border-radius: 999px; font-size: 14px; cursor: pointer; }
+  nav button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  main { padding: 12px 16px 60px; max-width: 760px; margin: 0 auto; }
+  section { display: none; }
+  section.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .card h2 { font-size: 16px; margin: 0 0 8px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 2px; }
+  input, select, textarea { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line);
+                            border-radius: 8px; background: var(--bg); color: var(--text); }
+  textarea { min-height: 60px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button.primary { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 14px;
+                   font-size: 15px; cursor: pointer; margin-top: 10px; width: 100%; }
+  button.small { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 6px;
+                 padding: 4px 8px; font-size: 12px; cursor: pointer; }
+  .ob { border-top: 1px solid var(--line); padding: 10px 0; }
+  .ob:first-child { border-top: 0; }
+  .ob-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ob-name { font-weight: 600; }
+  .tag { font-size: 11px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); }
+  .levels { display: flex; gap: 4px; }
+  .levels button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line);
+                   background: var(--bg); color: var(--text); cursor: pointer; font-size: 12px; }
+  .levels button.on { background: var(--ok); color: #fff; border-color: var(--ok); }
+  details { margin-top: 6px; font-size: 13px; color: var(--muted); }
+  details li { margin: 2px 0; }
+  .bar { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  .bar > span { display: block; height: 100%; background: var(--accent); }
+  .gap-good { color: var(--ok); font-weight: 600; }
+  .gap-bad { color: var(--warn); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  td.num, th.num { text-align: right; }
+  .del { color: var(--muted); background: none; border: 0; cursor: pointer; font-size: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Spartan Trainer</h1>
+  <div class="muted" style="color:#fff;opacity:.85">自分専用の強化ノート（このファイルの中にデータを保存します）</div>
+</header>
+<nav>
+  <button data-tab="obstacles" class="active">障害物</button>
+  <button data-tab="log">練習記録</button>
+  <button data-tab="races">レース記録</button>
+  <button data-tab="analysis">分析</button>
+  <button data-tab="bench">ベンチマーク</button>
+  <button data-tab="goal">目標・差分</button>
+</nav>
+<main>
+
+<!-- 障害物 -->
+<section id="obstacles" class="active">
+  <div class="card">
+    <h2>障害物の習熟度</h2>
+    <div class="muted">各障害物を 0〜3 で評価（0=未挑戦 / 1=できない / 2=たまにできる / 3=安定してできる）。弱い順に練習しましょう。</div>
+    <div id="obList"></div>
+  </div>
+</section>
+
+<!-- 練習記録 -->
+<section id="log">
+  <div class="card">
+    <h2>練習を記録</h2>
+    <div class="row">
+      <div><label>日付</label><input type="date" id="logDate"></div>
+      <div><label>時間（分）</label><input type="number" id="logMin" min="0" step="5" placeholder="60"></div>
+    </div>
+    <label>種類</label>
+    <select id="logType">
+      <option>ランニング</option><option>インターバル</option><option>グリップ（懸垂・ロープ・ホールド）</option>
+      <option>障害物練習</option><option>筋トレ（全身）</option><option>持久力（バーピー等）</option><option>その他</option>
+    </select>
+    <label>メモ（どこが辛かった・次に直すこと）</label>
+    <textarea id="logNote"></textarea>
+    <button class="primary" id="logSave">記録する</button>
+  </div>
+  <div class="card">
+    <h2>週の練習時間</h2>
+    <div id="weekSummary" class="muted"></div>
+  </div>
+  <div class="card">
+    <h2>履歴</h2>
+    <div id="logList"></div>
+  </div>
+</section>
+
+<!-- レース記録 -->
+<section id="races">
+  <div class="card">
+    <h2>レースを選択</h2>
+    <select id="raceSelect"></select>
+  </div>
+  <div class="card">
+    <h2>レースの記録</h2>
+    <label>レース名</label><input id="rName">
+    <div class="row">
+      <div><label>日付</label><input type="date" id="rDate"></div>
+      <div><label>区分（年代・性別）</label><input id="rCat" placeholder="例 30-34歳・男性"></div>
+    </div>
+    <div class="row">
+      <div><label>年代内順位</label><input type="number" id="rRank" min="1"></div>
+      <div><label>タイム（h:mm:ss）</label><input id="rTime" placeholder="例 0:50:15"></div>
+    </div>
+    <label>メモ</label>
+    <textarea id="rNote"></textarea>
+    <h2 style="margin-top:14px">障害物の結果</h2>
+    <div class="muted">○＝成功 / ×＝失敗 / 0＝未挑戦・記録なし</div>
+    <div id="raceObList"></div>
+    <label>障害物を追加（一覧にないもの）</label>
+    <div class="row">
+      <input id="newObName" placeholder="例 Olympus">
+      <button class="small" id="addObBtn" style="margin-top:0">追加</button>
+    </div>
+    <button class="primary" id="raceSave">このレースを保存</button>
+    <button class="small" id="raceDel" style="margin-top:8px">このレースを削除</button>
+  </div>
+  <div class="card">
+    <h2>障害物の成功・失敗（全レース集計）</h2>
+    <div class="muted">失敗率が高い順に表示します。</div>
+    <div id="obHistory"></div>
+  </div>
+  <div class="card">
+    <h2>レースごとの内訳</h2>
+    <div id="raceFailList"></div>
+  </div>
+</section>
+
+<!-- ベンチマーク -->
+<section id="bench">
+  <div class="card">
+    <h2>体力テストを記録</h2>
+    <div class="muted">同じ条件で定期的に測ると、伸びが見えます。</div>
+    <label>項目</label>
+    <select id="benchName">
+      <option value="5km">5km走（mm:ss）</option>
+      <option value="pullup">懸垂 最大回数</option>
+      <option value="burpee">バーピー 1分 回数</option>
+      <option value="hang">デッドハング 秒数</option>
+      <option value="plank">プランク 秒数</option>
+    </select>
+    <div class="row">
+      <div><label>日付</label><input type="date" id="benchDate"></div>
+      <div><label>値（5km走のみ mm:ss）</label><input id="benchVal" placeholder="例 26:30 / 12"></div>
+    </div>
+    <button class="primary" id="benchSave">記録する</button>
+  </div>
+  <div class="card">
+    <h2>推移</h2>
+    <div id="benchList"></div>
+  </div>
+</section>
+
+<!-- 目標・差分 -->
+<section id="goal">
+  <div class="card">
+    <h2>レース情報</h2>
+    <div class="row">
+      <div><label>レース名</label><input id="raceName" placeholder="例 Spartan Sprint 東京"></div>
+      <div><label>日付</label><input type="date" id="raceDate"></div>
+    </div>
+    <div class="row">
+      <div><label>自分の年代 ・ 基準タイム（年代別10位）</label><input id="top10" placeholder="例 1:52:10（h:mm:ss）"></div>
+      <div><label>自分の直近レースタイム</label><input id="myTime" placeholder="例 2:05:40（h:mm:ss）"></div>
+    </div>
+    <label>年代別10位の実績（スパルタンの結果ページで確認して入力すると精度が上がります）</label>
+    <textarea id="rivals" placeholder="例:&#10;1位 1:40:00&#10;5位 1:46:20&#10;10位 1:52:10"></textarea>
+    <button class="primary" id="goalSave">保存して比較</button>
+  </div>
+  <div class="card">
+    <h2>差分</h2>
+    <div id="gapOut" class="muted">レースタイムと10位の基準を入力すると差分が出ます。</div>
+  </div>
+  <div class="card">
+    <h2>ベンチマークの目標</h2>
+    <div class="muted">ベンチマーク項目ごとに目標値を入れると、達成率が出ます。</div>
+    <div class="row">
+      <div><label>懸垂 目標（回）</label><input type="number" id="tPullup"></div>
+      <div><label>バーピー 目標（回/分）</label><input type="number" id="tBurpee"></div>
+      <div><label>デッドハング 目標（秒）</label><input type="number" id="tHang"></div>
+      <div><label>5km 目標（mm:ss）</label><input id="tRun" placeholder="例 24:00"></div>
+    </div>
+    <button class="primary" id="tSave">目標を保存</button>
+    <div id="targetOut" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h2>データの書き出し・読み込み</h2>
+    <div class="muted">データはこのブラウザの中に保存されます。ブラウザや開き方が変わると見えなくなることがあるので、大事な更新の前後に書き出しておくと安心です。</div>
+    <button class="primary" id="exportBtn">データを書き出す（JSON）</button>
+    <label>書き出したJSONを読み込む（今のデータは置き換わります）</label>
+    <input type="file" id="importFile" accept="application/json">
+  </div>
+</section>
+
+<!-- 分析 -->
+<section id="analysis">
+  <div class="card">
+    <h2>分析と練習のヒント</h2>
+    <div class="muted">レース記録と目標タブの数字から、決まったルールで計算した示唆です（AIのAPIは使っていません）。</div>
+    <div id="analysisOut" style="margin-top:8px"></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- 保存 ----------
+  const KEY = "spartanTrainer.v1";
+  const defaults = { ob: {}, logs: [], bench: [], goal: {}, targets: {} };
+  let db;
+  try {
+    db = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY) || "{}"));
+  } catch (e) { db = JSON.parse(JSON.stringify(defaults)); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
+
+  const $ = (id) => document.getElementById(id);
+  const today = new Date().toISOString().slice(0, 10);
+  $("logDate").value = today;
+  $("benchDate").value = today;
+
+  // ---------- タブ ----------
+  document.querySelectorAll("nav button").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("active", x === b));
+      document.querySelectorAll("section").forEach((s) => s.classList.toggle("active", s.id === b.dataset.tab));
+      if (b.dataset.tab === "analysis" && typeof renderAnalysis === "function") renderAnalysis();
+    });
+  });
+
+  // ---------- 障害物 ----------
+  const OBSTACLES = [
+    { id: "rope", name: "ロープ登り", cat: "グリップ", tips: "脚でロープを挟む（S字/J字フック）→ 手は胸の高さで引き上げる。", drill: "ロープがなければ懸垂＋デッドハング。1回ずつ脚から上げる練習。" },
+    { id: "multirig", name: "マルチリグ（吊り輪）", cat: "グリップ", tips: "振りの勢いで次の輪へ。握り替えは一度に一手だけ。", drill: "デッドハング60秒以上、片手ずつ移動する練習。" },
+    { id: "bucket", name: "バケツ運び", cat: "持つ・運ぶ", tips: "体に近く抱える。歩幅は小さく、呼吸を止めない。", drill: "重いバッグを前腕で抱えて20mを往復。" },
+    { id: "sandbag", name: "サンドバッグ運び", cat: "持つ・運ぶ", tips: "肩に乗せるより、抱えて体幹で支える。", drill: "ダンベル/重いものを抱えて歩くファーマーズキャリー。" },
+    { id: "atlas", name: "アトラス・ストーン", cat: "持つ・運ぶ", tips: "膝を曲げて腰を落とし、石を胸に抱える。持ち上げは脚で。", drill: "重めのケトルベル/ダンベルでデッドリフト＋抱え上げ。" },
+    { id: "spear", name: "スピア投げ", cat: "投げる", tips: "体の横から振り、肘を先行させる。的の中心より少し上を狙う。", drill: "ボールやメディシンボールで投げの反復。" },
+    { id: "herc", name: "ハーキュリーズ・ホイスト", cat: "引く", tips: "ロープを手で手繰る（体重を後ろに）。足はしっかり踏ん張る。", drill: "懸垂・ロープ引き・ローイングで背中と腕の持久力。" },
+    { id: "wall", name: "ウォールクライム（壁越え）", cat: "登る", tips: "助走の勢いより、足を高い位置に置いてから腕で体を引き上げる。", drill: "低めの壁に足を掛けて上がる反復。" },
+    { id: "barbed", name: "有刺鉄線くぐり", cat: "這う", tips: "肘とつま先で低く進む。頭を下げすぎない。", drill: "低い姿勢でのクロールを距離を伸ばして練習。" },
+    { id: "mud", name: "マッドクロール", cat: "這う", tips: "肘で体を進める。泥で腕が滑るので脇を締める。", drill: "土の上で腹ばいの前進・後退を5分。" },
+    { id: "fire", name: "ファイヤージャンプ", cat: "跳ぶ", tips: "助走は短く、膝を抱えるように跳ぶ。", drill: "低い障害物を跳び越える反復（ボックス・バーなど）。" },
+    { id: "hurdle", name: "スパルタン・ハードル", cat: "跳ぶ", tips: "上体を前に、片足から振り上げる。", drill: "ハードル跳びや、膝を高く上げる足踏み。" },
+    { id: "tyrolean", name: "タイロリアン・トラバース", cat: "渡る", tips: "体重を分散し、手は肩幅、足は小刻みに前へ。", drill: "低いロープ・バーを使って手だけで移動。" },
+    { id: "inverted", name: "インバーテッド・ウォール", cat: "登る", tips: "傾斜のある壁は手で掴む位置を確認しながら登る。", drill: "傾斜を使った懸垂・壁登りの反復。" },
+    // Super 10K 公式ページ掲載分（英語名のまま。コツ・練習法は未入力）
+    { id: "aframe", name: "A-Frame Cargo", cat: "持つ・運ぶ", tips: "", drill: "" },
+    { id: "balancebeam", name: "Balance Beam", cat: "バランス", tips: "", drill: "" },
+    { id: "beater", name: "Beater", cat: "スイング", tips: "", drill: "" },
+    { id: "bender", name: "Bender", cat: "登る", tips: "", drill: "" },
+    { id: "thebox", name: "The Box", cat: "登る", tips: "", drill: "" },
+    { id: "chaincarry", name: "Chain Carry", cat: "持つ・運ぶ", tips: "", drill: "" },
+    { id: "cliffclimb", name: "Cliff Climb", cat: "登る", tips: "", drill: "" },
+    // 2026 千葉 Super の動画チャプターから追加（英語名のまま）
+    { id: "wall7", name: "7ft Wall", cat: "登る", tips: "", drill: "" },
+    { id: "wall6", name: "6ft Wall", cat: "登る", tips: "", drill: "" },
+    { id: "wall4", name: "4ft Wall", cat: "登る", tips: "", drill: "" },
+    { id: "zwall", name: "Z Wall", cat: "登る", tips: "", drill: "" },
+    { id: "slipwall", name: "Slip Wall", cat: "登る", tips: "", drill: "" },
+    { id: "olympus", name: "Olympus", cat: "登る", tips: "", drill: "" },
+    { id: "stairway", name: "Stairway to Sparta", cat: "登る", tips: "", drill: "" },
+    { id: "out", name: "O-U-T", cat: "その他", tips: "", drill: "" },
+    { id: "vertcargo", name: "Vertical Cargo", cat: "持つ・運ぶ", tips: "", drill: "" },
+    { id: "platedrag", name: "Plate Drag", cat: "引く", tips: "", drill: "" },
+    { id: "monkeybar", name: "Monkey Bar", cat: "グリップ", tips: "", drill: "" },
+    { id: "twister", name: "Twister", cat: "回転バー", tips: "", drill: "" },
+    { id: "woodjump", name: "Wood Jump", cat: "跳ぶ", tips: "", drill: "" }
+  ];
+  const LEVEL_LABEL = ["未", "不可", "たまに", "安定"];
+
+  function renderObstacles() {
+    const list = $("obList");
+    list.innerHTML = "";
+    // 並び順: 1（できない）→ 0（未挑戦）→ 2（たまに）→ 3（安定）
+    const rank = (lv) => (lv === 1 ? 0 : lv === 0 ? 1 : lv);
+    const sorted = OBSTACLES.slice().sort((a, b) => rank(db.ob[a.id] || 0) - rank(db.ob[b.id] || 0));
+    sorted.forEach((o) => {
+      const lv = db.ob[o.id] || 0;
+      const wrap = document.createElement("div");
+      wrap.className = "ob";
+      wrap.innerHTML =
+        '<div class="ob-head"><div><span class="ob-name"></span> <span class="tag"></span></div>' +
+        '<div class="levels"></div></div>' +
+        '<details><summary>コツ・練習法</summary><ul><li class="t"></li><li class="d"></li></ul></details>';
+      wrap.querySelector(".ob-name").textContent = o.name;
+      wrap.querySelector(".tag").textContent = o.cat;
+      wrap.querySelector(".t").textContent = "コツ：" + o.tips;
+      wrap.querySelector(".d").textContent = "練習：" + o.drill;
+      const lvBox = wrap.querySelector(".levels");
+      [0, 1, 2, 3].forEach((n) => {
+        const b = document.createElement("button");
+        b.textContent = String(n);
+        b.title = LEVEL_LABEL[n];
+        if (lv === n) b.classList.add("on");
+        b.addEventListener("click", () => { db.ob[o.id] = n; save(); renderObstacles(); });
+        lvBox.appendChild(b);
+      });
+      list.appendChild(wrap);
+    });
+    const weak = OBSTACLES.filter((o) => (db.ob[o.id] || 0) <= 1).map((o) => o.name);
+    const note = document.createElement("div");
+    note.className = "muted";
+    note.style.marginTop = "8px";
+    note.textContent = weak.length ? "優先練習（評価1以下）：" + weak.join("、") : "評価1以下の障害物はありません。";
+    list.appendChild(note);
+  }
+
+  // ---------- 練習記録 ----------
+  function renderLogs() {
+    const now = new Date();
+    const weekAgo = new Date(now.getTime() - 7 * 86400000);
+    const weekMin = db.logs.filter((l) => new Date(l.date) >= weekAgo).reduce((s, l) => s + (+l.min || 0), 0);
+    $("weekSummary").textContent = "直近7日間の合計：" + weekMin + " 分（目安：週 4〜6 時間 ≒ 240〜360 分）";
+    const list = $("logList");
+    list.innerHTML = "";
+    if (!db.logs.length) { list.innerHTML = '<div class="muted">まだ記録がありません。</div>'; return; }
+    const t = document.createElement("table");
+    t.innerHTML = '<tr><th>日付</th><th>種類</th><th class="num">分</th><th></th></tr>';
+    db.logs.slice().sort((a, b) => b.date.localeCompare(a.date)).forEach((l) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td></td><td></td><td class='num'></td><td><button class='del' title='削除'>×</button></td>";
+      tr.children[0].textContent = l.date;
+      tr.children[1].textContent = l.type + (l.note ? "｜" + l.note : "");
+      tr.children[2].textContent = l.min || "";
+      tr.querySelector(".del").addEventListener("click", () => {
+        db.logs = db.logs.filter((x) => x !== l); save(); renderLogs();
+      });
+      t.appendChild(tr);
+    });
+    list.appendChild(t);
+  }
+  $("logSave").addEventListener("click", () => {
+    db.logs.push({ date: $("logDate").value || today, min: $("logMin").value,
+                   type: $("logType").value, note: $("logNote").value.trim() });
+    $("logMin").value = ""; $("logNote").value = "";
+    save(); renderLogs();
+  });
+
+  // ---------- ベンチマーク ----------
+  const BENCH_LABEL = { "5km": "5km走", pullup: "懸垂", burpee: "バーピー1分", hang: "デッドハング", plank: "プランク" };
+  function parseMMSS(s) {
+    const m = String(s).trim().match(/^(\d+):(\d{1,2})$/);
+    return m ? (+m[1]) * 60 + (+m[2]) : NaN;
+  }
+  function fmtMMSS(sec) {
+    const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+    return m + ":" + String(s).padStart(2, "0");
+  }
+  function parseHMS(s) {
+    const p = String(s).trim().split(":").map(Number);
+    if (p.some((x) => isNaN(x))) return NaN;
+    if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
+    if (p.length === 2) return p[0] * 60 + p[1];
+    return NaN;
+  }
+  function fmtHMS(sec) {
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.round(sec % 60);
+    return h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+  function renderBench() {
+    const out = $("benchList");
+    out.innerHTML = "";
+    const keys = Object.keys(BENCH_LABEL);
+    keys.forEach((k) => {
+      const items = db.bench.filter((b) => b.name === k).sort((a, b) => a.date.localeCompare(b.date));
+      const div = document.createElement("div");
+      div.className = "ob";
+      const latest = items[items.length - 1];
+      const first = items[0];
+      let txt = "";
+      if (latest) {
+        const v = k === "5km" ? fmtMMSS(latest.value) : latest.value;
+        txt = "最新 " + v + "（" + latest.date + "）";
+        if (items.length > 1) {
+          const diff = latest.value - first.value;
+          const better = k === "5km" ? diff < 0 : diff > 0;
+          txt += "　開始時比 " + (diff > 0 ? "+" : "") + (k === "5km" ? fmtMMSS(Math.abs(diff)) : diff) + (better ? "（改善）" : diff === 0 ? "" : "（悪化）");
+        }
+      } else txt = "未測定";
+      div.innerHTML = "<div class='ob-name'></div><div class='muted'></div>";
+      div.children[0].textContent = BENCH_LABEL[k];
+      div.children[1].textContent = txt;
+      out.appendChild(div);
+    });
+  }
+  $("benchSave").addEventListener("click", () => {
+    const name = $("benchName").value;
+    const raw = $("benchVal").value.trim();
+    const value = name === "5km" ? parseMMSS(raw) : Number(raw);
+    if (isNaN(value)) { alert("値を確認してください（5km走は mm:ss 形式）"); return; }
+    db.bench.push({ name, value, date: $("benchDate").value || today });
+    $("benchVal").value = "";
+    save(); renderBench();
+  });
+
+  // ---------- 目標・差分 ----------
+  function renderGoal() {
+    const g = db.goal;
+    $("raceName").value = g.raceName || "";
+    $("raceDate").value = g.raceDate || "";
+    $("top10").value = g.top10 || "";
+    $("myTime").value = g.myTime || "";
+    $("rivals").value = g.rivals || "";
+    updateGap();
+    const t = db.targets;
+    $("tPullup").value = t.pullup || "";
+    $("tBurpee").value = t.burpee || "";
+    $("tHang").value = t.hang || "";
+    $("tRun").value = t.run || "";
+    renderTargets();
+  }
+  function updateGap() {
+    const top10 = parseHMS($("top10").value);
+    const mine = parseHMS($("myTime").value);
+    const out = $("gapOut");
+    const parts = [];
+    if (!isNaN(top10) && !isNaN(mine)) {
+      const gap = mine - top10;
+      parts.push("10位基準との差：" + (gap <= 0 ? "基準以内" : "+" + fmtHMS(gap)) +
+                 "（" + (gap <= 0 ? "" : "基準より遅い") + "）");
+      parts[0] = "<span class='" + (gap <= 0 ? "gap-good" : "gap-bad") + "'>" +
+                 (gap <= 0 ? "10位基準タイム以内です" : "10位基準より " + fmtHMS(gap) + " 遅い") + "</span>";
+      const pct = Math.min(100, Math.max(0, (top10 / mine) * 100));
+      parts.push("<div class='bar'><span style='width:" + pct.toFixed(0) + "%'></span></div>" +
+                 "<div class='muted'>10位基準タイムを 100% としたときの現在地：" + pct.toFixed(0) + "%</div>");
+    }
+    const rows = parseRivals($("rivals").value);
+    if (rows.length) {
+      parts.push("<div class='muted' style='margin-top:8px'>入力された順位: " + rows.length + " 件</div>");
+    }
+    out.innerHTML = parts.length ? parts.join("") :
+      "レースタイムと10位の基準を入力すると差分が出ます（形式: h:mm:ss）。";
+  }
+  function parseRivals(text) {
+    return text.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+      const m = l.match(/(\d+)\s*位\s+(\S+)/);
+      return m ? { rank: +m[1], time: parseHMS(m[2]) } : null;
+    }).filter((x) => x && !isNaN(x.time));
+  }
+  function renderTargets() {
+    const t = db.targets;
+    const lines = [];
+    const latest = (k) => db.bench.filter((b) => b.name === k).sort((a, b) => a.date.localeCompare(b.date)).pop();
+    const check = (label, key, target, higherIsBetter) => {
+      if (!target) return;
+      const l = latest(key);
+      if (!l) { lines.push(label + "：未測定（目標 " + target + "）"); return; }
+      const ratio = higherIsBetter ? l.value / target : target / l.value;
+      lines.push(label + "：現在 " + (key === "5km" ? fmtMMSS(l.value) : l.value) + " / 目標 " + target +
+                 "（達成率 " + Math.min(100, Math.round(ratio * 100)) + "%）");
+    };
+    check("懸垂", "pullup", t.pullup, true);
+    check("バーピー1分", "burpee", t.burpee, true);
+    check("デッドハング", "hang", t.hang, true);
+    check("5km走", "5km", parseMMSS(t.run || ""), false);
+    $("targetOut").innerHTML = lines.length ? lines.map((x) => "<div>" + x + "</div>").join("") :
+      "<div class='muted'>目標を入力すると達成率が表示されます。</div>";
+  }
+  $("goalSave").addEventListener("click", () => {
+    db.goal = {
+      raceName: $("raceName").value.trim(), raceDate: $("raceDate").value,
+      top10: $("top10").value.trim(), myTime: $("myTime").value.trim(), rivals: $("rivals").value
+    };
+    save(); updateGap();
+  });
+  $("tSave").addEventListener("click", () => {
+    db.targets = { pullup: $("tPullup").value, burpee: $("tBurpee").value,
+                   hang: $("tHang").value, run: $("tRun").value.trim() };
+    save(); renderTargets();
+  });
+  ["top10", "myTime", "rivals"].forEach((id) => $(id).addEventListener("input", updateGap));
+
+  // ---------- レース記録 ----------
+  if (!Array.isArray(db.races)) db.races = [];
+  if (!db.seeded) {
+    // 2026/11/14 稲毛海岸（30-34歳・男性 133人中51位）。10位基準は同区分の結果ページから。
+    db.goal = {
+      raceName: "Spartan Race Inage Beach Sprint 5K 2026", raceDate: "2026-11-14",
+      top10: "0:38:17", myTime: "0:50:15",
+      rivals: "1位 0:31:02\n2位 0:31:09\n3位 0:32:00\n4位 0:32:02\n5位 0:34:27\n6位 0:34:44\n7位 0:35:19\n8位 0:36:53\n9位 0:37:22\n10位 0:38:17"
+    };
+    db.races.push({ id: "inage2026", name: "Spartan Race Inage Beach Sprint 5K 2026", date: "2026-11-14",
+                    cat: "30-34歳・男性", rank: 51, time: "0:50:15", note: "区分133人中51位（総合305位）", obs: {} });
+    db.seeded = true; save();
+  }
+
+  if (!db.seededChiba) {
+    // 2026/05/30 千葉・ドイツ村 Super 10K（Saturday Super - Age Group, 30-34歳・男性 131人中100位）
+    db.races.push({ id: "chiba2026super", name: "Spartan Race Chiba 2026 Super 10K（ドイツ村）", date: "2026-05-30",
+                    cat: "30-34歳・男性（Super 10K）", rank: 100, time: "2:07:51", note: "区分131人中100位（総合482位）", obs: {} });
+    db.seededChiba = true; save();
+  }
+
+  // 追加した障害物（レースごとに足していくもの）を読み込む
+  (db.customObs || []).forEach((o) => { if (!OBSTACLES.some((x) => x.id === o.id)) OBSTACLES.push(o); });
+
+  // コースごとの障害物の順番（動画のチャプター・コースマップ由来）
+  const COURSE_ORDER = {
+    inage: ["slipwall", "wall4", "wall6", "out", "atlas", "vertcargo", "barbed", "inverted", "spear", "platedrag",
+            "bucket", "zwall", "hurdle", "monkeybar", "rope", "multirig", "aframe", "herc", "sandbag", "woodjump"],
+    chiba: ["wall7", "olympus", "stairway", "wall4", "out", "vertcargo", "wall6", "sandbag", "barbed", "spear",
+            "rope", "multirig", "inverted", "herc", "platedrag", "slipwall", "monkeybar", "atlas", "twister", "bender",
+            "zwall", "bucket", "hurdle", "aframe", "fire"]
+  };
+  // 既存のレース記録にコースを割り当てる（何度実行しても同じ結果）
+  db.races.forEach((r) => {
+    if (r.id === "inage2026") r.course = "inage";
+    if (r.id === "chiba2026super") r.course = "chiba";
+  });
+  save();
+  function orderedObstacles(course) {
+    const order = COURSE_ORDER[course];
+    if (!order) return OBSTACLES.slice();
+    const byId = {};
+    OBSTACLES.forEach((o) => { byId[o.id] = o; });
+    const head = order.map((id) => byId[id]).filter(Boolean);
+    // 動画に出ていない古い障害物は出さない。自分で追加した障害物だけは末尾に残す。
+    const custom = (db.customObs || []).map((c) => c.id);
+    const rest = OBSTACLES.filter((o) => custom.includes(o.id) && !order.includes(o.id));
+    return head.concat(rest);
+  }
+
+  let selectedRaceId = null;
+  let draft = null;
+  const OB_STATES = [["ok", "○"], ["ng", "×"], ["skip", "0"]];
+  function loadDraft() {
+    const r = db.races.find((x) => x.id === selectedRaceId);
+    draft = r ? JSON.parse(JSON.stringify(r)) :
+      { id: null, name: "", date: today, cat: "", rank: "", time: "", note: "", obs: {} };
+    if (!draft.obs) draft.obs = {};
+  }
+  function sortedRaces() {
+    return db.races.slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  }
+  function renderRaceObs() {
+    const box = $("raceObList");
+    box.innerHTML = "";
+    orderedObstacles(draft.course).forEach((o) => {
+      const row = document.createElement("div");
+      row.className = "ob";
+      row.innerHTML = '<div class="ob-head"><span class="ob-name"></span><div class="levels"></div></div>';
+      row.querySelector(".ob-name").textContent = o.name;
+      const lv = row.querySelector(".levels");
+      OB_STATES.forEach(([v, label]) => {
+        const b = document.createElement("button");
+        b.textContent = label;
+        if (draft.obs[o.id] === v) b.classList.add("on");
+        b.addEventListener("click", () => {
+          if (draft.obs[o.id] === v) delete draft.obs[o.id]; else draft.obs[o.id] = v;
+          renderRaceObs();
+        });
+        lv.appendChild(b);
+      });
+      box.appendChild(row);
+    });
+  }
+  function renderRaceForm() {
+    $("raceSelect").innerHTML = "";
+    const none = document.createElement("option");
+    none.value = ""; none.textContent = "（新しいレースを追加）";
+    $("raceSelect").appendChild(none);
+    sortedRaces().forEach((r) => {
+      const o = document.createElement("option");
+      o.value = r.id; o.textContent = (r.date || "") + "　" + r.name;
+      $("raceSelect").appendChild(o);
+    });
+    $("raceSelect").value = selectedRaceId || "";
+    $("rName").value = draft.name || "";
+    $("rDate").value = draft.date || today;
+    $("rCat").value = draft.cat || "";
+    $("rRank").value = draft.rank || "";
+    $("rTime").value = draft.time || "";
+    $("rNote").value = draft.note || "";
+    $("raceDel").style.display = draft.id ? "" : "none";
+    renderRaceObs();
+  }
+  function renderObHistory() {
+    const stats = {};
+    OBSTACLES.forEach((o) => { stats[o.id] = { ok: 0, ng: 0 }; });
+    db.races.forEach((r) => {
+      Object.keys(r.obs || {}).forEach((id) => {
+        if (!stats[id]) return;
+        if (r.obs[id] === "ok") stats[id].ok++;
+        if (r.obs[id] === "ng") stats[id].ng++;
+      });
+    });
+    const rows = OBSTACLES.map((o) => ({ o, ok: stats[o.id].ok, ng: stats[o.id].ng }))
+      .filter((x) => x.ok + x.ng > 0)
+      .sort((a, b) => (b.ng / (b.ok + b.ng)) - (a.ng / (a.ok + a.ng)) || b.ng - a.ng);
+    const box = $("obHistory");
+    box.innerHTML = "";
+    if (!rows.length) { box.innerHTML = '<div class="muted">まだ障害物の記録がありません。</div>'; }
+    else {
+      const t = document.createElement("table");
+      t.innerHTML = '<tr><th>障害物</th><th class="num">○</th><th class="num">×</th><th class="num">成功率</th></tr>';
+      rows.forEach((x) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = "<td></td><td class='num'></td><td class='num'></td><td class='num'></td>";
+        tr.children[0].textContent = x.o.name;
+        tr.children[1].textContent = x.ok;
+        tr.children[2].textContent = x.ng;
+        tr.children[3].textContent = Math.round((100 * x.ok) / (x.ok + x.ng)) + "%";
+        t.appendChild(tr);
+      });
+      box.appendChild(t);
+    }
+    const list = $("raceFailList");
+    list.innerHTML = "";
+    if (!db.races.length) { list.innerHTML = '<div class="muted">レースがまだありません。</div>'; return; }
+    sortedRaces().forEach((r) => {
+      const ng = OBSTACLES.filter((o) => r.obs && r.obs[o.id] === "ng").map((o) => o.name);
+      const ok = OBSTACLES.filter((o) => r.obs && r.obs[o.id] === "ok").map((o) => o.name);
+      const div = document.createElement("div");
+      div.className = "ob";
+      div.innerHTML = "<div class='ob-name'></div><div class='muted'></div>";
+      div.children[0].textContent = (r.date || "") + "　" + r.name +
+        (r.time ? "　" + r.time : "") + (r.rank ? "（" + (r.cat || "") + " " + r.rank + "位）" : "");
+      div.children[1].textContent = "× 失敗：" + (ng.join("、") || "なし") +
+        "　／　○ 成功：" + (ok.join("、") || "なし");
+      list.appendChild(div);
+    });
+  }
+  function renderRaces() { loadDraft(); renderRaceForm(); renderObHistory(); }
+
+  $("raceSelect").addEventListener("change", (e) => {
+    selectedRaceId = e.target.value || null;
+    loadDraft(); renderRaceForm();
+  });
+  $("raceSave").addEventListener("click", () => {
+    draft.name = $("rName").value.trim() || "（名称未設定）";
+    draft.date = $("rDate").value || today;
+    draft.cat = $("rCat").value.trim();
+    draft.rank = $("rRank").value;
+    draft.time = $("rTime").value.trim();
+    draft.note = $("rNote").value.trim();
+    if (!draft.id) draft.id = "r" + Date.now();
+    const i = db.races.findIndex((x) => x.id === draft.id);
+    if (i >= 0) db.races[i] = draft; else db.races.push(draft);
+    selectedRaceId = draft.id;
+    save(); renderRaces();
+  });
+  $("addObBtn").addEventListener("click", () => {
+    const name = $("newObName").value.trim();
+    if (!name) return;
+    const o = { id: "c" + Date.now(), name, cat: "その他", tips: "", drill: "" };
+    if (!Array.isArray(db.customObs)) db.customObs = [];
+    db.customObs.push(o); OBSTACLES.push(o);
+    $("newObName").value = "";
+    save(); renderRaceObs(); renderObHistory(); renderObstacles();
+  });
+  $("raceDel").addEventListener("click", () => {
+    if (!draft.id || !confirm("このレース記録を削除しますか？")) return;
+    db.races = db.races.filter((x) => x.id !== draft.id);
+    selectedRaceId = null;
+    save(); renderRaces();
+  });
+
+  // ---------- 分析（ルールベースの示唆） ----------
+  const CAT_DRILL = {
+    "グリップ": "懸垂・デッドハング（60秒が目安）と握り替えの反復",
+    "持つ・運ぶ": "ファーマーズキャリーやバケツ・サンドバッグ運びを距離を伸ばして",
+    "登る": "低い壁やボックスへの足上げ登りと懸垂",
+    "跳ぶ": "ボックスジャンプやハードル跳びの反復",
+    "投げる": "メディシンボール投げの反復（肘を先行させる）",
+    "這う": "低い姿勢のクロールを距離を伸ばして",
+    "引く": "ローイングやロープ引きで背中と腕の持久力",
+    "バランス": "ラインやビーム上の歩行練習",
+    "スイング": "吊り輪の握り替え練習",
+    "回転バー": "グリップと体幹の回転練習",
+    "その他": "その障害物の動きを分解して、部分ごとに練習"
+  };
+  function renderAnalysis() {
+    const box = $("analysisOut");
+    box.innerHTML = "";
+    const add = (text, cls) => {
+      const d = document.createElement("div");
+      if (cls) d.className = cls;
+      d.style.margin = "6px 0";
+      d.textContent = text;
+      box.appendChild(d);
+    };
+    // 1) ペースの差
+    const g = db.goal || {};
+    const myS = parseHMS(g.myTime || "");
+    const topS = parseHMS(g.top10 || "");
+    if (!isNaN(myS) && !isNaN(topS) && myS > 0) {
+      const dist = /super|10k/i.test(g.raceName || "") ? 10 : 5;
+      const myPerKm = myS / dist;
+      const topPerKm = topS / dist;
+      const gap = myS - topS;
+      const perKmGap = myPerKm - topPerKm;
+      add("【ペース】（" + dist + "kmとして計算）", "muted");
+      add("現在: " + fmtMMSS(myPerKm) + "/km　→　10位基準: " + fmtMMSS(topPerKm) + "/km");
+      if (gap > 0) {
+        const pct = (gap / myS) * 100;
+        add("10位との差は " + fmtHMS(gap) + "。1kmあたり約 " + Math.round(perKmGap) + " 秒速く走る必要があり、総タイムで約 " + pct.toFixed(0) + "% の短縮です。");
+        add(pct > 15
+          ? "差が大きいので、インターバル走（1kmを基準ペースで繰り返す）と、長めのランで持久力を上げるのが優先です。"
+          : "差は比較的小さいので、ペースを維持する練習（テンポ走）と、障害物での失敗を減らすことが順位に効きます。");
+      } else {
+        add("10位の基準タイム以内です。");
+      }
+    } else {
+      add("目標タブで「自分の直近レースタイム」と「10位基準」を入力すると、ペースの差が出ます。", "muted");
+    }
+
+    // 2) 障害物の成功・失敗
+    const stats = {};
+    OBSTACLES.forEach((o) => { stats[o.id] = { o, ok: 0, ng: 0 }; });
+    db.races.forEach((r) => {
+      Object.keys(r.obs || {}).forEach((id) => {
+        if (!stats[id]) return;
+        if (r.obs[id] === "ok") stats[id].ok++;
+        if (r.obs[id] === "ng") stats[id].ng++;
+      });
+    });
+    const all = Object.values(stats).filter((x) => x.ok + x.ng > 0);
+    add("【障害物】", "muted");
+    if (!all.length) {
+      add("レース記録で障害物の○×を入れると、ここに練習の提案が出ます。", "muted");
+      return;
+    }
+    const weak = all.filter((x) => x.ng > 0)
+      .sort((a, b) => (b.ng / (b.ok + b.ng)) - (a.ng / (a.ok + a.ng)) || b.ng - a.ng)
+      .slice(0, 3);
+    if (weak.length) {
+      add("失敗が多い障害物と練習の提案:");
+      weak.forEach((x) => {
+        const drill = x.o.drill || CAT_DRILL[x.o.cat] || CAT_DRILL["その他"];
+        add("・" + x.o.name + "（× " + x.ng + " / 記録 " + (x.ok + x.ng) + "）→ " + drill);
+      });
+    }
+    const strong = all.filter((x) => x.ok >= 2 && x.ng === 0).map((x) => x.o.name);
+    if (strong.length) add("成功が続いている障害物: " + strong.join("、"), "muted");
+  }
+
+  // 以前のAI分析で保存したキーがあれば消す
+  try { localStorage.removeItem("spartanTrainer.apiKey"); } catch (e) {}
+
+  // ---------- 書き出し・読み込み ----------
+  $("exportBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "spartan-trainer-backup-" + today + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+  $("importFile").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("形式が違います");
+        db = Object.assign({}, defaults, data);
+        save();
+        alert("読み込みました。画面を更新します。");
+        location.reload();
+      } catch (err) {
+        alert("読み込めませんでした: " + err.message);
+      }
+    };
+    reader.readAsText(f);
+  });
+
+  // ---------- 初期描画 ----------
+  renderObstacles(); renderLogs(); renderBench(); renderGoal(); renderRaces();
+})();
+</script>
+</body>
+</html>
